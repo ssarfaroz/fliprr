@@ -1,0 +1,48 @@
+name: Bug report
+description: fliprr doesn't hear you, mishears, doesn't answer, crashes…
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The single most useful thing is the output of **`fliprr doctor`**
+        (Windows: `.\fliprr.bat doctor` in the fliprr folder). It checks everything, records a few
+        seconds from your microphone and shows the end of the log.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you say (or type), what did you expect, and what did fliprr do?
+      placeholder: I said "Claude Code, run the tests" from ~3 m away. Nothing happened, no beep.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `fliprr doctor`
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log (optional)
+      description: The relevant part of `fliprr.log` (doctor prints where it is). Remove anything private.
+      render: text
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows 11, Windows 10, macOS, Linux, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language you speak to fliprr
+      options: [English, Russian, Other]
+  - type: input
+    id: mic
+    attributes:
+      label: Microphone and distance
+      placeholder: laptop microphone, about 3 m away, TV on
