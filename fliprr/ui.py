@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import threading
 import time
+from pathlib import Path
 
 _COLORS = {
     "dim": "\033[2m", "bold": "\033[1m", "red": "\033[31m", "green": "\033[32m",
@@ -28,6 +30,9 @@ def _enable_windows_ansi() -> bool:
         return False
 
 
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
 class Console:
     def __init__(self, *, color: bool | None = None, verbose: bool = False, stream=None) -> None:  # noqa: ANN001
         self.stream = stream or sys.stdout
@@ -37,18 +42,40 @@ class Console:
                 color = _enable_windows_ansi()
         self.color = color
         self.verbose = verbose
+        self.log_path: Path | None = None
+        self._log = None
         self._lock = threading.Lock()
         try:  # Russian text on Windows consoles
             self.stream.reconfigure(errors="replace")  # type: ignore[attr-defined]
         except Exception:  # noqa: BLE001
             pass
 
+    def attach_log(self, path: Path, max_bytes: int = 2_000_000) -> None:
+        """Also write everything (debug lines included) to ``path`` for bug reports."""
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.exists() and path.stat().st_size > max_bytes:
+                path.replace(path.with_name(path.name + ".1"))
+            self._log = open(path, "a", encoding="utf-8")  # noqa: SIM115 — kept open while running
+            self.log_path = path
+        except OSError as e:
+            self.warn(f"can't write the log file {path}: {e}")
+
     def _c(self, name: str, text: str) -> str:
         return f"{_COLORS[name]}{text}{_COLORS['reset']}" if self.color else text
+
+    def _write_log(self, line: str) -> None:
+        if self._log is not None:
+            try:
+                self._log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {_ANSI.sub('', line)}\n")
+                self._log.flush()
+            except (OSError, ValueError):
+                self._log = None
 
     def _print(self, line: str) -> None:
         with self._lock:
             print(f"{self._c('dim', time.strftime('%H:%M:%S'))} {line}", file=self.stream, flush=True)
+            self._write_log(line)
 
     # -- events --------------------------------------------------------------------
 
@@ -67,6 +94,9 @@ class Console:
     def debug(self, text: str) -> None:
         if self.verbose:
             self._print(self._c("dim", text))
+        else:
+            with self._lock:
+                self._write_log(text)
 
     def heard(self, text: str, note: str = "") -> None:
         suffix = f" ({note})" if note else ""

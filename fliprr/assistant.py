@@ -184,6 +184,11 @@ class Assistant:
             self.ui.heard(transcript.text, "barge-in")
             await self._stop(self._barge_target(transcript.text), mute_only=kind == it.MUTE, announce=False)
 
+    def warn_mic_silent(self) -> None:
+        """The microphone delivers pure digital silence (see Listener)."""
+        self.ui.error(t(self.lang, "mic_silent_details"))
+        self.speaker.say(t(self.lang, "mic_silent"))
+
     def _barge_target(self, text: str) -> str:
         return CODE if any(self.wake.is_code_word(w) for w in words(text)) else CHAT
 

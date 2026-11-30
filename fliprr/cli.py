@@ -47,6 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code")
     p = sub.add_parser("setup", help="one-time setup: project folder, speech model, login, autostart")
     p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code (don't ask)")
+    p.add_argument("--language", choices=["en", "ru"], help="language you speak (don't ask)")
     p.add_argument("--yes", action="store_true", help="don't ask anything, use defaults")
     p = sub.add_parser("autostart", help="start fliprr automatically at login: on | off | status")
     p.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
@@ -55,7 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--path", help=f"where to write it (default: {app_dir() / 'config.toml'})")
     p.add_argument("--force", action="store_true", help="overwrite an existing file")
     p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code")
-    sub.add_parser("doctor", help="check that everything is installed and working")
+    p.add_argument("--language", choices=["en", "ru"], default=None, help="language of the settings file")
+    p = sub.add_parser("doctor", help="check everything, incl. a live microphone and voice test")
+    p.add_argument("--no-live", action="store_true", help="skip the live microphone and voice test")
     sub.add_parser("login", help="sign in to Claude (same login as Claude Code)")
 
     args = parser.parse_args(argv)
@@ -68,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         from fliprr.setup_wizard import run_setup
 
         try:
-            return run_setup(ui, project=args.project, assume_yes=args.yes)
+            return run_setup(ui, project=args.project, language=args.language, assume_yes=args.yes)
         except (KeyboardInterrupt, EOFError):
             print()
             return 130
@@ -103,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "doctor":
             from fliprr.doctor import run_doctor
 
-            return run_doctor(cfg, ui, path)
+            return run_doctor(cfg, ui, path, live=False if args.no_live else None)
         if command == "login":
             from fliprr import claude_cli
 
@@ -136,14 +139,18 @@ def cmd_run(args: argparse.Namespace, cfg: Config, ui: Console, path: Path | Non
     if lock is None:
         ui.info("fliprr уже запущен (в другом окне)." if cfg.language == "ru" else "fliprr is already running.")
         return 0
+    ui.attach_log(cfg.data_path / "fliprr.log")
+    ui.debug(f"fliprr {__version__}, Python {sys.version.split()[0]}, {sys.platform}, config {path or 'defaults'}")
     if path is None:
         ui.info("Настройки по умолчанию (настроить: fliprr setup)" if cfg.language == "ru"
                 else "Using default settings (configure with: fliprr setup)")
     ui.info("Ctrl+C — выход" if cfg.language == "ru" else "Ctrl+C to quit")
+    # Typing works whenever there is a console to type into (not under systemd).
+    keyboard = args.keyboard or bool(sys.stdin and sys.stdin.isatty())
     try:
         asyncio.run(run_assistant(
             cfg, ui, lambda _a: MicrophoneSource(cfg.audio.input_device, cfg.audio.input_gain),
-            keyboard=args.keyboard,
+            keyboard=keyboard,
         ))
     finally:
         lock.close()
@@ -326,8 +333,8 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
 
 
 def cmd_init(args: argparse.Namespace, ui: Console) -> int:
-    from fliprr.config_template import TEMPLATE
-    from fliprr.setup_wizard import toml_path
+    from fliprr.config_template import render
+    from fliprr.setup_wizard import default_language, toml_path
 
     path = Path(args.path).expanduser() if args.path else app_dir() / "config.toml"
     if path.exists() and not args.force:
@@ -335,7 +342,7 @@ def cmd_init(args: argparse.Namespace, ui: Console) -> int:
         return 1
     project = Path(args.project).expanduser().resolve() if getattr(args, "project", None) else Path.cwd()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(TEMPLATE.replace("{cwd}", toml_path(project)), encoding="utf-8")
+    path.write_text(render(args.language or default_language(), toml_path(project)), encoding="utf-8")
     ui.info(f"Создан файл настроек: {path}")
     return 0
 

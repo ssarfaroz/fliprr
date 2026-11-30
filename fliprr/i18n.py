@@ -61,6 +61,14 @@ _PHRASES: dict[str, dict[str, str]] = {
         "tool_agent": "Запускаю помощника.",
         "label_code": "Claude Code",
         "label_chat": "Claude",
+        "mic_silent": "Я не слышу микрофон: он передаёт полную тишину. Подробности на экране.",
+        "mic_silent_details": (
+            "Микрофон передаёт полную тишину. Проверь, что он подключён и не выключен кнопкой, "
+            "и что выбран правильный (fliprr devices). Windows: Параметры → Конфиденциальность и "
+            "защита → Микрофон → включи «Доступ к микрофону» и «Разрешить классическим приложениям». "
+            "macOS: Системные настройки → Конфиденциальность → Микрофон → разреши Терминалу."
+        ),
+        "keyboard_hint": "Можно и печатать: введи запрос так же, как сказал бы, например «Клод Код, запусти тесты», и нажми Enter.",
     },
     "en": {
         "ready": "I'm listening. Say “Claude” to talk, or “Claude Code” for a task in your project.",
@@ -120,6 +128,14 @@ _PHRASES: dict[str, dict[str, str]] = {
         "tool_agent": "Starting a helper.",
         "label_code": "Claude Code",
         "label_chat": "Claude",
+        "mic_silent": "I can't hear the microphone: it sends pure silence. Details are on the screen.",
+        "mic_silent_details": (
+            "The microphone sends pure silence. Check that it is plugged in and not muted, and that "
+            "the right one is selected (fliprr devices). Windows: Settings → Privacy & security → "
+            "Microphone → turn on “Microphone access” and “Let desktop apps access your microphone”. "
+            "macOS: System Settings → Privacy & Security → Microphone → allow Terminal."
+        ),
+        "keyboard_hint": "You can also type: write a request the way you would say it, e.g. “Claude Code, run the tests”, and press Enter.",
     },
 }
 
