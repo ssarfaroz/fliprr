@@ -18,6 +18,7 @@ import numpy as np
 from fliprr import intents as it
 from fliprr.agents.chats import ChatStore
 from fliprr.agents.session import TurnResult
+from fliprr.aio import with_timeout
 from fliprr.audio.segmenter import Utterance
 from fliprr.config import Config
 from fliprr.i18n import t
@@ -150,7 +151,7 @@ class Assistant:
     async def _stt_loop(self) -> None:
         while not self._stopping.is_set():
             try:
-                utterance = await asyncio.wait_for(self._utterances.get(), timeout=0.5)
+                utterance = await with_timeout(self._utterances.get(), 0.5)
             except asyncio.TimeoutError:
                 await self._maybe_probe()
                 continue
@@ -549,7 +550,7 @@ class Assistant:
                 await asyncio.wait({future, idle}, return_when=asyncio.FIRST_COMPLETED)
                 idle.cancel()
                 try:
-                    answer = await asyncio.wait_for(asyncio.shield(future), self.cfg.claude_code.ask_timeout_s)
+                    answer = await with_timeout(asyncio.shield(future), self.cfg.claude_code.ask_timeout_s)
                 except asyncio.TimeoutError:
                     answer = None
                     self.speaker.say(t(self.lang, "confirm_timeout"))

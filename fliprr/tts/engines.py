@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from fliprr.aio import with_timeout
 from fliprr.config import TTSConfig
 
 
@@ -169,7 +170,7 @@ class SystemTTS:
                     *cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL,
                     stderr=asyncio.subprocess.PIPE, env=env,
                 )
-                _, error = await asyncio.wait_for(proc.communicate(text.encode("utf-8")), timeout=60)
+                _, error = await with_timeout(proc.communicate(text.encode("utf-8")), 60)
                 if proc.returncode == 0 and os.path.getsize(out):
                     return read_wav(out)
             raise TTSError(f"system TTS failed: {error.decode(errors='replace')[:200]}")

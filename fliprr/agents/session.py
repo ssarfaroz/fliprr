@@ -35,6 +35,7 @@ from claude_agent_sdk import (
 )
 
 from fliprr.agents.permissions import describe_permission
+from fliprr.aio import cancel_and_wait, with_timeout
 from fliprr.intents import ALWAYS, NO, YES
 
 
@@ -165,10 +166,9 @@ class ClaudeSession:
         self.clear_queue()
         self._queue.put_nowait(("close", None))
         try:
-            await asyncio.wait_for(asyncio.shield(self._task), timeout=8)
+            await with_timeout(asyncio.shield(self._task), 8)
         except (asyncio.TimeoutError, Exception):  # noqa: BLE001
-            self._task.cancel()
-            await asyncio.gather(self._task, return_exceptions=True)
+            await cancel_and_wait([self._task])
         self._task = None
 
     # -- worker ------------------------------------------------------------------------

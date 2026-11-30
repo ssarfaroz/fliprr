@@ -13,6 +13,7 @@ from collections.abc import Callable
 
 import numpy as np
 
+from fliprr.aio import cancel_and_wait, with_timeout
 from fliprr.audio.earcons import RATE as EARCON_RATE
 from fliprr.audio.earcons import earcon
 from fliprr.text import keys, overlap_ratio, script_of
@@ -60,9 +61,7 @@ class Speaker:
 
     async def close(self) -> None:
         self.stop()
-        for task in self._tasks:
-            task.cancel()
-        await asyncio.gather(*self._tasks, return_exceptions=True)
+        await cancel_and_wait(self._tasks)
         self._tasks = []
 
     # -- public API ----------------------------------------------------------------
@@ -178,7 +177,7 @@ class Speaker:
             if self._disabled_until.get(id(engine), 0) > now:
                 continue
             try:
-                audio, rate = await asyncio.wait_for(engine.synthesize(text, lang), self.synth_timeout_s)
+                audio, rate = await with_timeout(engine.synthesize(text, lang), self.synth_timeout_s)
                 if audio is not None and audio.size:
                     return audio, rate
             except Exception as e:  # noqa: BLE001 — try the next engine
