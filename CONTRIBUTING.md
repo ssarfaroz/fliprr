@@ -97,7 +97,10 @@ See [docs/architecture.md](docs/architecture.md) for the full picture. In short:
   and the fake sound devices in `tests/test_devices.py`.
 - Use the injected clock (`Harness.clock`) instead of sleeping.
 - Every bug fix gets a test that fails without the fix.
-- CI runs the tests on Linux, macOS and Windows, and runs both installers.
+- CI runs the tests and both installers on Linux and Windows for every push
+  and pull request. macOS has its own workflow, started by hand
+  (Actions → macOS → Run workflow), because GitHub's Mac runners are often
+  busy and a job that never gets a machine would fail the whole check.
 
 ## Pull requests
 

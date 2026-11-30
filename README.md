@@ -239,8 +239,9 @@ the end of the log.
 ## Status
 
 fliprr is **alpha**. The whole pipeline has been tested end to end with
-recorded speech and the real Claude Code, and the unit tests and both
-installers run in CI on Linux, macOS and Windows. What it needs most now is
+recorded speech and the real Claude Code. The unit tests and both installers
+run in CI on Linux and Windows for every change, and on macOS before releases.
+What it needs most now is
 real-world mileage: different rooms, microphones, accents and languages. [Tell us how it went](https://github.com/ssarfaroz/fliprr/issues/new/choose)!
 
 ## Contributing
