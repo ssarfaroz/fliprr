@@ -151,6 +151,7 @@ async def test_confirm_hint_then_answer(h):
 
 async def test_confirm_timeout(h):
     assert await confirm_with(h, timeout=0.2) is None
+    await h.settle()  # the phrase is queued; let the speaker synthesize it
     assert "Не услышал ответа, отменяю это действие." in h.spoken
 
 
