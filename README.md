@@ -99,6 +99,11 @@ what it heard and what Claude answered; you can also type requests there.
 
 No Python on Windows? `winget install -e --id Python.Python.3.12`, then reopen PowerShell.
 
+**Updating:** close the fliprr window (Linux: `systemctl --user stop fliprr`),
+then in the `fliprr` folder run `git pull` and the installer again. Your
+settings are kept (press Enter to keep each answer), and setup offers to start
+the new version.
+
 ## What you can say
 
 | Say | What happens |

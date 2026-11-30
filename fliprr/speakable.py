@@ -55,7 +55,7 @@ def to_speakable(text: str) -> str:
 class SpeechChunker:
     """Split streamed text into speakable sentences."""
 
-    def __init__(self, lang: str = "ru", max_len: int = 300) -> None:
+    def __init__(self, lang: str = "en", max_len: int = 300) -> None:
         self.placeholders = PLACEHOLDERS.get(lang, PLACEHOLDERS["en"])
         self.max_len = max_len
         self._buf = ""

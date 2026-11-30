@@ -99,10 +99,6 @@ def write_settings(path: Path, folder: Path, lang: str | None = None, *, languag
     path.write_text(text, encoding="utf-8")
 
 
-def write_project(path: Path, folder: Path) -> None:
-    write_settings(path, folder, "ru")
-
-
 # -- the wizard ----------------------------------------------------------------------------
 
 

@@ -85,7 +85,7 @@ class ClaudeSession:
         make_options: OptionsFactory,
         sink: AgentSink,
         *,
-        lang: str = "ru",
+        lang: str = "en",
         ask_permissions: bool = True,
         log: Callable[[str], None] | None = None,
         on_session_id: Callable[[str], None] | None = None,

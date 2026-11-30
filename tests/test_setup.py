@@ -16,33 +16,34 @@ from fliprr.ui import Console
 # -- config writing ------------------------------------------------------------------------
 
 
-def test_write_project_creates_and_updates(tmp_path):
+def test_write_settings_creates_and_updates(tmp_path):
     path = tmp_path / "config.toml"
     project = tmp_path / "Мой проект"
     project.mkdir()
-    setup_wizard.write_project(path, project)
+    setup_wizard.write_settings(path, project)
     cfg = load_config(path)[0]
     assert cfg.project_dir() == project.resolve()
     assert cfg.stt.model == "small"  # the rest comes from the template
+    assert cfg.language == cfg.stt.language == "en"  # English unless asked otherwise
 
     # a user edit elsewhere in the file survives a folder change
     text = path.read_text(encoding="utf-8").replace('model = "small"', 'model = "medium"')
     path.write_text(text, encoding="utf-8")
     other = tmp_path / "other"
     other.mkdir()
-    setup_wizard.write_project(path, other)
+    setup_wizard.write_settings(path, other)
     cfg = load_config(path)[0]
     assert cfg.project_dir() == other.resolve()
     assert cfg.stt.model == "medium"
 
 
-def test_write_project_adds_missing_cwd(tmp_path):
+def test_write_settings_adds_missing_cwd(tmp_path):
     path = tmp_path / "config.toml"
     path.write_text('[stt]\nmodel = "base"\n', encoding="utf-8")
-    setup_wizard.write_project(path, tmp_path)
+    setup_wizard.write_settings(path, tmp_path)
     assert load_config(path)[0].project_dir() == tmp_path.resolve()
     path.write_text('[claude_code]\nspeak = "final"\n', encoding="utf-8")
-    setup_wizard.write_project(path, tmp_path)
+    setup_wizard.write_settings(path, tmp_path)
     cfg = load_config(path)[0]
     assert cfg.project_dir() == tmp_path.resolve() and cfg.claude_code.speak == "final"
 
