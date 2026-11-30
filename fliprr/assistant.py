@@ -166,7 +166,7 @@ class Assistant:
                 self._transcribing = False
 
     async def _maybe_probe(self) -> None:
-        """While speaking, peek at the last seconds of audio for «Клод, стоп»."""
+        """While speaking, peek at the last seconds of audio for "Claude, stop"."""
         if not (self.cfg.audio.barge_in and self.probe_audio and self.speaker.speaking):
             return
         now = self.clock()
@@ -208,14 +208,14 @@ class Assistant:
                 return
             if self.speaker.overlapped(started):
                 # The microphone also hears us. While we talk, only an explicit
-                # «Клод…» at the start of a phrase, or «…Клод, стоп…», counts.
+                # "Claude…" at the start of a phrase, or "…Claude, stop…", counts.
                 ratio = self.speaker.echo_ratio(text)
                 kind = it.find_barge_in(text, self.wake.claude_kind)
                 if kind and ratio < 0.9:
                     await self._stop(self._barge_target(text), mute_only=kind == it.MUTE, announce=False)
                     return
-                # A quick «да» right after the question is fine; our own words aren't
-                # (the hint «Скажи “да” или “нет”» must not answer itself).
+                # A quick "yes" right after the question is fine; our own words aren't
+                # (the hint "Say yes or no" must not answer itself).
                 first = (words(text) or [""])[0]
                 quick_answer = (self._confirm is not None and ratio < 0.6 and it.starts_with_answer(text)
                                 and first not in words(self.speaker.last_spoken))
@@ -408,7 +408,7 @@ class Assistant:
         if mute_only:
             return []
         agent = self.agents.get(target)
-        # «Клод, стоп» while only Claude Code is working stops Claude Code too.
+        # "Claude, stop" while only Claude Code is working stops Claude Code too.
         busy = [agent] if agent is not None and agent.busy else [a for a in self.agents.values() if a.busy]
         if self._confirm is not None:
             self._resolve_confirm(it.NO)

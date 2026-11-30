@@ -81,11 +81,7 @@ def test_parse_and_default_language(monkeypatch):
     assert setup_wizard.parse_language("русский", "en") == "ru"
     assert setup_wizard.parse_language("de", "en") == "de"
     assert setup_wizard.parse_language("klingon please", "en") is None
-    for var in ("LC_ALL", "LC_MESSAGES"):  # these override LANG (set on some CI machines)
-        monkeypatch.delenv(var, raising=False)
-    monkeypatch.setenv("LANG", "ru_RU.UTF-8")
-    assert setup_wizard.default_language() == "ru"
-    monkeypatch.setenv("LANG", "en_US.UTF-8")
+    monkeypatch.setenv("LANG", "ru_RU.UTF-8")  # English by default, whatever the system
     assert setup_wizard.default_language() == "en"
 
 

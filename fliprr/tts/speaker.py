@@ -100,7 +100,7 @@ class Speaker:
         """Was our voice (or its echo tail) in the air when an utterance began?
 
         Speech that began after we had finished talking is the user's, even
-        if it repeats our words («Скажи “Клод, проснись”» → «Клод, проснись»).
+        if it repeats our words (we said "say Claude, wake up" → they say "Claude, wake up").
         Earcons don't count: a beep doesn't turn into words.
         """
         started = self.clock() if started is None else started

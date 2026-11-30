@@ -3,7 +3,7 @@
 ``SpeechChunker`` takes the text as it streams in and hands out complete
 sentences as soon as they are ready, so speech can start before the answer
 is finished. Code blocks and tables are not read out; a short placeholder
-("код на экране") is spoken instead — the full text is on the console.
+("the code is on the screen") is spoken instead — the full text is on the console.
 """
 
 from __future__ import annotations

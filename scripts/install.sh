@@ -10,7 +10,7 @@ PY="${PYTHON:-python3}"
 "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else "Python 3.10+ is required")'
 
 if [ "$(uname)" = "Linux" ] && ! ldconfig -p 2>/dev/null | grep -q libportaudio; then
-  echo "! Нет PortAudio. Сначала установи: sudo apt install libportaudio2"
+  echo "! PortAudio is missing. Install it first: sudo apt install libportaudio2"
   exit 1
 fi
 

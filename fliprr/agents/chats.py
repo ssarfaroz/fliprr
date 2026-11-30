@@ -1,4 +1,4 @@
-"""Named voice chats («открой чат рецепты»), each a resumable Claude session."""
+"""Named voice chats ("Claude, open chat recipes"), each a resumable Claude session."""
 
 from __future__ import annotations
 

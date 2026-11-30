@@ -44,7 +44,7 @@ def _win_enable() -> str:
 
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         winreg.SetValueEx(key, NAME, 0, winreg.REG_SZ, _win_command())
-    return "fliprr будет запускаться при входе в Windows (свёрнутое окно «fliprr»)."
+    return "fliprr will start when you log in to Windows (a minimized “fliprr” window)."
 
 
 def _win_disable() -> str:
@@ -55,7 +55,7 @@ def _win_disable() -> str:
             winreg.DeleteValue(key, NAME)
     except FileNotFoundError:
         pass
-    return "Автозапуск выключен."
+    return "Autostart is off."
 
 
 def _win_status() -> bool:
@@ -108,19 +108,19 @@ def _linux_enable() -> str:
     command = shlex.join([sys.executable, "-m", "fliprr", "run", "--no-color"])
     path.write_text(_UNIT.format(command=command), encoding="utf-8")
     if not shutil.which("systemctl"):
-        raise AutostartError(f"systemd не найден; файл службы записан в {path}, запусти его своим способом")
+        raise AutostartError(f"systemd not found; the service file is at {path}, start it your own way")
     _systemctl("daemon-reload")
     result = _systemctl("enable", "--now", f"{NAME}.service")
     if result.returncode != 0:
         raise AutostartError(f"systemctl: {result.stderr.strip() or result.stdout.strip()}")
-    return "fliprr запущен и будет стартовать при входе (журнал: journalctl --user -u fliprr -f)."
+    return "fliprr is running and will start when you log in (log: journalctl --user -u fliprr -f)."
 
 
 def _linux_disable() -> str:
     if shutil.which("systemctl"):
         _systemctl("disable", "--now", f"{NAME}.service")
     unit_path().unlink(missing_ok=True)
-    return "Автозапуск выключен."
+    return "Autostart is off."
 
 
 def _linux_status() -> bool:
@@ -149,16 +149,16 @@ def _mac_enable() -> str:
     )
     if result.returncode != 0:
         raise AutostartError(
-            f"не удалось добавить объект входа ({result.stderr.strip()}). Добавь вручную: "
-            f"Системные настройки → Основные → Объекты входа → «+» → {path}"
+            f"couldn't add a login item ({result.stderr.strip()}). Add it by hand: "
+            f"System Settings → General → Login Items → “+” → {path}"
         )
-    return "fliprr будет запускаться при входе (окно Терминала)."
+    return "fliprr will start when you log in (a Terminal window)."
 
 
 def _mac_disable() -> str:
     _osascript(f'tell application "System Events" to delete login item "{NAME}.command"')
     command_file().unlink(missing_ok=True)
-    return "Автозапуск выключен."
+    return "Autostart is off."
 
 
 def _mac_status() -> bool:

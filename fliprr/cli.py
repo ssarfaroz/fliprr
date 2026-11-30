@@ -16,8 +16,8 @@ from fliprr.ui import Console
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fliprr",
-        description="Голосовое управление Claude Code и Claude без кнопок. "
-        "Скажи «Клод Код, …» или «Клод, …».",
+        description="Hands-free voice control for Claude Code and Claude. "
+        "Say “Claude Code, …” or “Claude, …”.",
     )
     parser.add_argument("--config", help="path to config.toml")
     parser.add_argument("-v", "--verbose", action="store_true", help="show debug output")
@@ -166,7 +166,7 @@ def cmd_service(ui: Console) -> int:
 
     autostart.prepare_console()
     os.chdir(Path.home())
-    ui.info("fliprr работает. Закрой это окно, чтобы выключить его до следующего входа в систему.")
+    ui.info("fliprr is running. Close this window to turn it off until you log in again.")
     while True:
         started = time.monotonic()
         try:
@@ -176,7 +176,7 @@ def cmd_service(ui: Console) -> int:
         if code == 0:
             return 0
         delay = 10 if time.monotonic() - started > 120 else 30
-        ui.warn(f"fliprr остановился (код {code}), перезапуск через {delay} с…")
+        ui.warn(f"fliprr stopped (exit code {code}), restarting in {delay} s…")
         try:
             time.sleep(delay)
         except KeyboardInterrupt:
@@ -192,7 +192,7 @@ def cmd_autostart(args: argparse.Namespace, ui: Console) -> int:
         elif args.action == "off":
             ui.info(autostart.disable())
         else:
-            ui.info("Автозапуск включён." if autostart.is_enabled() else "Автозапуск выключен (включить: fliprr autostart on).")
+            ui.info("Autostart is on." if autostart.is_enabled() else "Autostart is off (turn on: fliprr autostart on).")
     except Exception as e:  # noqa: BLE001
         ui.error(f"autostart: {e}")
         return 1
@@ -232,7 +232,7 @@ def cmd_devices(ui: Console) -> int:
             kinds.append(f"out:{d['outputs']}")
         mark = f"  ← {', '.join(marks)}" if marks else ""
         print(f"{d['index']:3d}  {d['name']}  [{d['hostapi']}, {' '.join(kinds)}, {d['rate']} Hz]{mark}")
-    print("\nУкажи микрофон в настройках: [audio] input_device = \"номер или часть названия\"")
+    print("\nPick a microphone in the settings: [audio] input_device = \"number or part of the name\"")
     return 0
 
 
@@ -311,7 +311,7 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
         while time.monotonic() < end:
             level = listener.level_db
             bar = "█" * max(0, min(40, int((level + 60) / 1.5)))
-            speech = "речь" if listener.prob >= cfg.audio.vad_threshold else "    "
+            speech = "speech" if listener.prob >= cfg.audio.vad_threshold else "      "
             sys.stdout.write(f"\r{level:6.1f} dBFS |{bar:<40}| {speech} ")
             sys.stdout.flush()
             with lock:
@@ -319,9 +319,9 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
             for u in pending:
                 tr = transcriber.transcribe(u.audio)
                 match = wake.match(tr.text)
-                note = f"→ {match.target}: {match.command}" if match else "(без «Клод»)"
+                note = f"→ {match.target}: {match.command}" if match else "(no “Claude”)"
                 sys.stdout.write("\r" + " " * 70 + "\r")
-                print(f"«{tr.text}»  {note}  [{u.duration:.1f}s, распознано за {tr.seconds:.2f}s]")
+                print(f"“{tr.text}”  {note}  [{u.duration:.1f}s, recognized in {tr.seconds:.2f}s]")
             time.sleep(0.05)
     finally:
         listener.stop()
@@ -343,7 +343,7 @@ def cmd_init(args: argparse.Namespace, ui: Console) -> int:
     project = Path(args.project).expanduser().resolve() if getattr(args, "project", None) else Path.cwd()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(args.language or default_language(), toml_path(project)), encoding="utf-8")
-    ui.info(f"Создан файл настроек: {path}")
+    ui.info(f"Settings file created: {path}")
     return 0
 
 
