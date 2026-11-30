@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fliprr social preview</title>
+<!-- Source of docs/social-preview.png (1280×640). Rendered with a headless browser. -->
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121922;
+    --line: #223041;
+    --text: #e8edf3;
+    --muted: #8a99ab;
+    --accent: #d97757;   /* warm clay */
+    --accent2: #f2b880;
+    --you: #7cc4ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 640px; }
+  body {
+    background:
+      radial-gradient(900px 500px at 15% 20%, rgba(217,119,87,0.18), transparent 60%),
+      radial-gradient(700px 500px at 95% 90%, rgba(124,196,255,0.10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Inter", sans-serif;
+    display: flex;
+    align-items: center;
+    padding: 0 72px;
+    gap: 56px;
+    overflow: hidden;
+  }
+  .left { flex: 1.05; }
+  .wave { display: flex; align-items: center; gap: 7px; height: 64px; margin-bottom: 22px; }
+  .wave span { width: 9px; border-radius: 5px; background: linear-gradient(var(--accent2), var(--accent)); }
+  h1 {
+    font-family: "Inter Display", "Inter", sans-serif;
+    font-weight: 800;
+    font-size: 132px;
+    letter-spacing: -5px;
+    line-height: 0.95;
+  }
+  .tagline { margin-top: 26px; font-size: 40px; font-weight: 600; line-height: 1.18; letter-spacing: -0.5px; }
+  .tagline em { font-style: normal; color: var(--accent2); }
+  .sub { margin-top: 22px; font-size: 22px; color: var(--muted); line-height: 1.45; }
+  .foot { margin-top: 34px; font-family: "JetBrains Mono", monospace; font-size: 20px; color: var(--muted); }
+  .foot b { color: var(--text); font-weight: 600; }
+  .card {
+    flex: 0.95;
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01)), var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 30px 30px 26px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.45);
+    font-family: "JetBrains Mono", monospace;
+  }
+  .dots { display: flex; gap: 8px; margin-bottom: 22px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #2a3646; display: block; }
+  .row { display: flex; gap: 14px; align-items: flex-start; margin: 0 0 18px; font-size: 20px; line-height: 1.45; }
+  .row svg { flex: none; margin-top: 2px; }
+  .you { color: var(--you); }
+  .say { color: var(--text); }
+  .tool { color: var(--muted); font-size: 17px; margin: -6px 0 16px 38px; }
+  .ask { color: var(--accent2); }
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="wave" aria-hidden="true">
+      <span style="height:18px"></span><span style="height:34px"></span><span style="height:52px"></span>
+      <span style="height:64px"></span><span style="height:40px"></span><span style="height:58px"></span>
+      <span style="height:26px"></span><span style="height:44px"></span><span style="height:16px"></span>
+    </div>
+    <h1>fliprr</h1>
+    <p class="tagline">Talk to <em>Claude Code</em><br>from across the room.</p>
+    <p class="sub">Hands-free voice control for Claude Code.<br>
+      Local speech recognition · voice approvals</p>
+    <p class="foot"><b>github.com/ssarfaroz/fliprr</b> · MIT</p>
+  </div>
+
+  <div class="card">
+    <div class="dots"><i></i><i></i><i></i></div>
+    <div class="row you">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span>Claude Code, create a file called notes.txt with a shopping list…</span>
+    </div>
+    <div class="tool">⚙ Write notes.txt</div>
+    <div class="row ask">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f2b880" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span>Create notes.txt?</span>
+    </div>
+    <div class="row you">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span>Yes, go ahead.</span>
+    </div>
+    <div class="row say" style="margin-bottom:4px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8edf3" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span>I created notes.txt with a shopping list of milk, bread and coffee.</span>
+    </div>
+  </div>
+</body>
+</html>

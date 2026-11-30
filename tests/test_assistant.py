@@ -294,3 +294,16 @@ async def test_quick_yes_right_after_the_question(tmp_path):
     await h.assistant.on_transcript("Да, разрешаю.", started=h.clock())
     assert await asyncio.wait_for(task, 3) == it.YES
     await h.close()
+
+
+async def test_stop_then_new_instruction_goes_to_the_interrupted_agent(tmp_path):
+    h = Harness(tmp_path, delay=1.0)
+    await h.assistant.on_transcript("Claude Code, write the tests")
+    await asyncio.sleep(0.05)
+    assert h.code.busy and not h.chat.busy
+    # said "Claude", but only Claude Code was working: it gets the new instruction
+    await h.assistant.on_transcript("Claude, stop, use pytest instead")
+    assert h.code.interrupted == 1
+    assert h.code.prompts[-1] == "use pytest instead"
+    assert h.chat.prompts == []
+    await h.close()
