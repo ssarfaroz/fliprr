@@ -56,6 +56,7 @@ class Transcriber:
 class Harness:
     def __init__(self, tmp_path, cfg=None, delay=0.0):
         self.cfg = cfg or Config()
+        self.cfg.language = "ru"  # the assertions below check Russian phrases
         self.cfg.data_dir = str(tmp_path)
         self.cfg.claude_code.cwd = str(tmp_path)
         self.engine = FakeEngine()

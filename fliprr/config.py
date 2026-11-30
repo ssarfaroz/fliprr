@@ -162,7 +162,41 @@ def load_config(path: str | Path | None = None) -> tuple[Config, Path | None, li
             return cfg, candidate, warnings
         if path:
             raise ConfigError(f"config file not found: {candidate}")
-    return Config(), None, []
+    # No settings yet: speak the system's language rather than a fixed one.
+    return localize(Config(), system_language()), None, []
+
+
+def localize(cfg: Config, lang: str) -> Config:
+    """Use ``lang`` for fliprr's phrases, speech recognition and the voice."""
+    from fliprr.config_template import VOICES
+
+    cfg.language = lang
+    cfg.stt.language = lang
+    cfg.tts.voice = VOICES.get(lang, VOICES["en"])
+    return cfg
+
+
+def system_language() -> str:
+    """"ru" on a Russian system, otherwise "en"."""
+    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        value = os.environ.get(var, "")
+        if value and value not in ("C", "POSIX", "C.UTF-8"):
+            return "ru" if value.lower().startswith("ru") else "en"
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x19:  # LANG_RUSSIAN
+                return "ru"
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        import locale
+
+        name = (locale.getlocale()[0] or "").lower()
+    except Exception:  # noqa: BLE001
+        name = ""
+    return "ru" if name.startswith(("ru", "russian")) else "en"
 
 
 def _build(cls: Any, raw: dict[str, Any], prefix: str, warnings: list[str]) -> Any:
