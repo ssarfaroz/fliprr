@@ -1,5 +1,6 @@
 """One-time setup, autostart, the single-instance lock and the restart loop."""
 
+import os
 import shlex
 import subprocess
 import sys
@@ -231,7 +232,7 @@ def test_autostart_macos_login_item(tmp_path, monkeypatch):
     command = tmp_path / "Applications" / "fliprr.command"
     script = command.read_text(encoding="utf-8")
     assert script.startswith("#!/bin/bash") and "-m fliprr service" in script
-    if sys.platform != "win32":  # Windows has no executable bit
+    if os.name != "nt":  # Windows has no executable bit (sys.platform is faked here)
         assert command.stat().st_mode & 0o100
     assert "make login item" in scripts[0] and str(command) in scripts[0]
     autostart.disable()
