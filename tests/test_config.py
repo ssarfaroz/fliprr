@@ -68,3 +68,19 @@ def test_template_is_valid_and_matches_defaults(tmp_path):
     assert cfg.stt.model == defaults.stt.model
     assert cfg.tts.voice == defaults.tts.voice
     assert cfg.project_dir() == tmp_path.resolve()
+
+
+@pytest.mark.parametrize("lang_env, expected", [("en_US.UTF-8", "en"), ("ru_RU.UTF-8", "ru")])
+def test_without_settings_fliprr_speaks_the_system_language(tmp_path, monkeypatch, lang_env, expected):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FLIPRR_CONFIG", str(tmp_path / "nope.toml"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr("fliprr.config.app_dir", lambda: tmp_path / "app")
+    for var in ("LC_ALL", "LC_MESSAGES"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("LANG", lang_env)
+    cfg, path, _ = load_config()
+    assert path is None
+    assert cfg.language == cfg.stt.language == expected
+    assert cfg.tts.voice.startswith("ru-RU" if expected == "ru" else "en-US")

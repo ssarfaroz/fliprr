@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fliprr import autostart, claude_cli, instance
-from fliprr.config import ConfigError, app_dir, load_config
+from fliprr.config import ConfigError, app_dir, load_config, system_language
 from fliprr.config_template import VOICES, render
 from fliprr.ui import Console
 
@@ -34,25 +34,7 @@ def toml_path(folder: Path | str) -> str:
 
 def default_language() -> str:
     """"ru" on a Russian system, otherwise "en"."""
-    for var in ("LC_ALL", "LC_MESSAGES", "LANG"):
-        value = os.environ.get(var, "")
-        if value and value not in ("C", "POSIX", "C.UTF-8"):
-            return "ru" if value.lower().startswith("ru") else "en"
-    if sys.platform == "win32":
-        try:
-            import ctypes
-
-            if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x19:  # LANG_RUSSIAN
-                return "ru"
-        except Exception:  # noqa: BLE001
-            pass
-    try:
-        import locale
-
-        name = (locale.getlocale()[0] or "").lower()
-    except Exception:  # noqa: BLE001
-        name = ""
-    return "ru" if name.startswith(("ru", "russian")) else "en"
+    return system_language()
 
 
 def parse_language(answer: str, default: str) -> str | None:

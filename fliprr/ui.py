@@ -45,8 +45,12 @@ class Console:
         self.log_path: Path | None = None
         self._log = None
         self._lock = threading.Lock()
-        try:  # Russian text on Windows consoles
-            self.stream.reconfigure(errors="replace")  # type: ignore[attr-defined]
+        try:
+            if sys.platform == "win32" and not self.stream.isatty():
+                # Redirected to a file (e.g. for a bug report): UTF-8, not the ANSI code page.
+                self.stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[attr-defined]
+            else:
+                self.stream.reconfigure(errors="replace")  # type: ignore[attr-defined]
         except Exception:  # noqa: BLE001
             pass
 
