@@ -84,3 +84,4 @@ def test_script_of():
     assert script_of("Привет, мир") == "ru"
     assert script_of("Hello world") == "en"
     assert script_of("Запусти npm test") == "ru"
+    assert script_of("42.") == script_of("") == ""

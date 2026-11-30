@@ -1,7 +1,7 @@
 import pytest
 
 from fliprr.config import Config, ConfigError, load_config, tomllib
-from fliprr.config_template import TEMPLATE
+from fliprr.config_template import VOICES, render
 
 
 def write(tmp_path, text):
@@ -59,12 +59,33 @@ def test_type_errors(tmp_path):
         load_config(tmp_path / "missing.toml")
 
 
-def test_template_is_valid_and_matches_defaults(tmp_path):
-    text = TEMPLATE.replace("{cwd}", str(tmp_path).replace("\\", "/"))
+@pytest.mark.parametrize("lang", ["en", "ru"])
+def test_template_is_valid_and_matches_defaults(tmp_path, lang):
+    text = render(lang, str(tmp_path).replace("\\", "/"))
     tomllib.loads(text)
     cfg, _, warnings = load_config(write(tmp_path, text))
     assert warnings == []
     defaults = Config()
+    assert cfg.language == cfg.stt.language == lang
     assert cfg.stt.model == defaults.stt.model
-    assert cfg.tts.voice == defaults.tts.voice
+    assert cfg.tts.voice == VOICES[lang]
     assert cfg.project_dir() == tmp_path.resolve()
+
+
+def test_english_template_is_english(tmp_path):
+    text = render("en", "/x")
+    assert not any("а" <= ch.lower() <= "я" for ch in text)
+
+
+@pytest.mark.parametrize("lang_env", ["en_US.UTF-8", "ru_RU.UTF-8"])
+def test_without_settings_fliprr_speaks_english(tmp_path, monkeypatch, lang_env):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("FLIPRR_CONFIG", str(tmp_path / "nope.toml"))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    monkeypatch.setattr("fliprr.config.app_dir", lambda: tmp_path / "app")
+    monkeypatch.setenv("LANG", lang_env)
+    cfg, path, _ = load_config()
+    assert path is None
+    assert cfg.language == cfg.stt.language == "en"
+    assert cfg.tts.voice.startswith("en-US") and cfg.tts.piper_voice.startswith("en_US")

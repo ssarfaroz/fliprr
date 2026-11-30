@@ -115,7 +115,7 @@ def make_session(sink, tmp_path=Path("."), ids=None):
         return {"cwd": spec.cwd, "resume": spec.resume, "continue": spec.continue_conversation,
                 "can_use_tool": can_use_tool}
 
-    return ClaudeSession("code", "Claude Code", SessionSpec(cwd=tmp_path), options, sink,
+    return ClaudeSession("code", "Claude Code", SessionSpec(cwd=tmp_path), options, sink, lang="ru",
                          on_session_id=(ids.append if ids is not None else None))
 
 

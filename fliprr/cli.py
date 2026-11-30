@@ -16,8 +16,8 @@ from fliprr.ui import Console
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="fliprr",
-        description="Голосовое управление Claude Code и Claude без кнопок. "
-        "Скажи «Клод Код, …» или «Клод, …».",
+        description="Hands-free voice control for Claude Code and Claude. "
+        "Say “Claude Code, …” or “Claude, …”.",
     )
     parser.add_argument("--config", help="path to config.toml")
     parser.add_argument("-v", "--verbose", action="store_true", help="show debug output")
@@ -45,10 +45,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sound", action="store_true", help="play speech through the speakers")
     p.add_argument("--tts", action="store_true", help="synthesize speech without playing it (realistic timing)")
     p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code")
+    p = sub.add_parser("setup", help="one-time setup: project folder, speech model, login, autostart")
+    p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code (don't ask)")
+    p.add_argument("--language", choices=["en", "ru"], help="language you speak (don't ask)")
+    p.add_argument("--yes", action="store_true", help="don't ask anything, use defaults")
+    p = sub.add_parser("autostart", help="start fliprr automatically at login: on | off | status")
+    p.add_argument("action", nargs="?", choices=["on", "off", "status"], default="status")
+    sub.add_parser("service", help="run in the background and restart if needed (used by autostart)")
     p = sub.add_parser("init", help="create a config file")
     p.add_argument("--path", help=f"where to write it (default: {app_dir() / 'config.toml'})")
     p.add_argument("--force", action="store_true", help="overwrite an existing file")
-    sub.add_parser("doctor", help="check that everything is installed and working")
+    p.add_argument("--project", default=argparse.SUPPRESS, help="folder for Claude Code")
+    p.add_argument("--language", choices=["en", "ru"], default=None, help="language of the settings file")
+    p = sub.add_parser("doctor", help="check everything, incl. a live microphone and voice test")
+    p.add_argument("--no-live", action="store_true", help="skip the live microphone and voice test")
     sub.add_parser("login", help="sign in to Claude (same login as Claude Code)")
 
     args = parser.parse_args(argv)
@@ -57,6 +67,18 @@ def main(argv: list[str] | None = None) -> int:
 
     if command == "init":
         return cmd_init(args, ui)
+    if command == "setup":
+        from fliprr.setup_wizard import run_setup
+
+        try:
+            return run_setup(ui, project=args.project, language=args.language, assume_yes=args.yes)
+        except (KeyboardInterrupt, EOFError):
+            print()
+            return 130
+    if command == "autostart":
+        return cmd_autostart(args, ui)
+    if command == "service":
+        return cmd_service(ui)
     try:
         cfg, path, warnings = load_config(args.config)
     except ConfigError as e:
@@ -84,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
         if command == "doctor":
             from fliprr.doctor import run_doctor
 
-            return run_doctor(cfg, ui, path)
+            return run_doctor(cfg, ui, path, live=False if args.no_live else None)
         if command == "login":
             from fliprr import claude_cli
 
@@ -108,17 +130,72 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def cmd_run(args: argparse.Namespace, cfg: Config, ui: Console, path: Path | None) -> int:
+    from fliprr import instance
     from fliprr.app import run_assistant
     from fliprr.audio.sources import MicrophoneSource
+    from fliprr.setup_wizard import lock_path
 
+    lock = instance.acquire(lock_path(cfg.data_path))
+    if lock is None:
+        ui.info("fliprr уже запущен (в другом окне)." if cfg.language == "ru" else "fliprr is already running.")
+        return 0
+    ui.attach_log(cfg.data_path / "fliprr.log")
+    ui.debug(f"fliprr {__version__}, Python {sys.version.split()[0]}, {sys.platform}, config {path or 'defaults'}")
     if path is None:
-        ui.info("Настройки по умолчанию (создать файл настроек: fliprr init)" if cfg.language == "ru"
-                else "Using default settings (create a config file with: fliprr init)")
+        ui.info("Настройки по умолчанию (настроить: fliprr setup)" if cfg.language == "ru"
+                else "Using default settings (configure with: fliprr setup)")
     ui.info("Ctrl+C — выход" if cfg.language == "ru" else "Ctrl+C to quit")
-    asyncio.run(run_assistant(
-        cfg, ui, lambda _a: MicrophoneSource(cfg.audio.input_device, cfg.audio.input_gain),
-        keyboard=args.keyboard,
-    ))
+    # Typing works whenever there is a console to type into (not under systemd).
+    keyboard = args.keyboard or bool(sys.stdin and sys.stdin.isatty())
+    try:
+        asyncio.run(run_assistant(
+            cfg, ui, lambda _a: MicrophoneSource(cfg.audio.input_device, cfg.audio.input_gain),
+            keyboard=keyboard,
+        ))
+    finally:
+        lock.close()
+    return 0
+
+
+def cmd_service(ui: Console) -> int:
+    """Keep `fliprr run` alive: restart it if it crashes or finds no microphone."""
+    import os
+    import subprocess
+
+    from fliprr import autostart
+
+    autostart.prepare_console()
+    os.chdir(Path.home())
+    ui.info("fliprr is running. Close this window to turn it off until you log in again.")
+    while True:
+        started = time.monotonic()
+        try:
+            code = subprocess.call([sys.executable, "-m", "fliprr", "run"])
+        except KeyboardInterrupt:
+            return 0
+        if code == 0:
+            return 0
+        delay = 10 if time.monotonic() - started > 120 else 30
+        ui.warn(f"fliprr stopped (exit code {code}), restarting in {delay} s…")
+        try:
+            time.sleep(delay)
+        except KeyboardInterrupt:
+            return 0
+
+
+def cmd_autostart(args: argparse.Namespace, ui: Console) -> int:
+    from fliprr import autostart
+
+    try:
+        if args.action == "on":
+            ui.info(autostart.enable())
+        elif args.action == "off":
+            ui.info(autostart.disable())
+        else:
+            ui.info("Autostart is on." if autostart.is_enabled() else "Autostart is off (turn on: fliprr autostart on).")
+    except Exception as e:  # noqa: BLE001
+        ui.error(f"autostart: {e}")
+        return 1
     return 0
 
 
@@ -155,29 +232,20 @@ def cmd_devices(ui: Console) -> int:
             kinds.append(f"out:{d['outputs']}")
         mark = f"  ← {', '.join(marks)}" if marks else ""
         print(f"{d['index']:3d}  {d['name']}  [{d['hostapi']}, {' '.join(kinds)}, {d['rate']} Hz]{mark}")
-    print("\nУкажи микрофон в настройках: [audio] input_device = \"номер или часть названия\"")
+    print("\nPick a microphone in the settings: [audio] input_device = \"number or part of the name\"")
     return 0
 
 
 def cmd_say(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
-    from fliprr.audio.player import AudioPlayer
-    from fliprr.speakable import to_speakable
-    from fliprr.tts import Speaker, make_engines
+    from fliprr.setup_wizard import speak_once
 
-    async def go() -> None:
-        engines = make_engines(cfg.tts, cfg.data_path, ui.warn)
-        if not engines:
-            ui.error("no TTS engine available")
-            return
-        speaker = Speaker(engines, AudioPlayer(cfg.audio.output_device), log=ui.warn)
-        speaker.start()
-        text = to_speakable(" ".join(args.text))
-        started = time.perf_counter()
-        await speaker.say_and_wait(text)
-        ui.info(f"[{engines[0].name}] {text} ({time.perf_counter() - started:.1f} s)")
-        await speaker.close()
-
-    asyncio.run(go())
+    started = time.perf_counter()
+    try:
+        speak_once(cfg, ui, " ".join(args.text))
+    except RuntimeError as e:
+        ui.error(str(e))
+        return 1
+    ui.info(f"({time.perf_counter() - started:.1f} s)")
     return 0
 
 
@@ -243,7 +311,7 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
         while time.monotonic() < end:
             level = listener.level_db
             bar = "█" * max(0, min(40, int((level + 60) / 1.5)))
-            speech = "речь" if listener.prob >= cfg.audio.vad_threshold else "    "
+            speech = "speech" if listener.prob >= cfg.audio.vad_threshold else "      "
             sys.stdout.write(f"\r{level:6.1f} dBFS |{bar:<40}| {speech} ")
             sys.stdout.flush()
             with lock:
@@ -251,9 +319,9 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
             for u in pending:
                 tr = transcriber.transcribe(u.audio)
                 match = wake.match(tr.text)
-                note = f"→ {match.target}: {match.command}" if match else "(без «Клод»)"
+                note = f"→ {match.target}: {match.command}" if match else "(no “Claude”)"
                 sys.stdout.write("\r" + " " * 70 + "\r")
-                print(f"«{tr.text}»  {note}  [{u.duration:.1f}s, распознано за {tr.seconds:.2f}s]")
+                print(f"“{tr.text}”  {note}  [{u.duration:.1f}s, recognized in {tr.seconds:.2f}s]")
             time.sleep(0.05)
     finally:
         listener.stop()
@@ -265,15 +333,17 @@ def cmd_test_mic(args: argparse.Namespace, cfg: Config, ui: Console) -> int:
 
 
 def cmd_init(args: argparse.Namespace, ui: Console) -> int:
-    from fliprr.config_template import TEMPLATE
+    from fliprr.config_template import render
+    from fliprr.setup_wizard import default_language, toml_path
 
     path = Path(args.path).expanduser() if args.path else app_dir() / "config.toml"
     if path.exists() and not args.force:
         ui.error(f"{path} already exists (use --force to overwrite)")
         return 1
+    project = Path(args.project).expanduser().resolve() if getattr(args, "project", None) else Path.cwd()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(TEMPLATE.replace("{cwd}", str(Path.cwd()).replace("\\", "/")), encoding="utf-8")
-    ui.info(f"Создан файл настроек: {path}")
+    path.write_text(render(args.language or default_language(), toml_path(project)), encoding="utf-8")
+    ui.info(f"Settings file created: {path}")
     return 0
 
 

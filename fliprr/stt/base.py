@@ -10,7 +10,7 @@ import numpy as np
 
 from fliprr.text import normalize
 
-# Biasing Whisper with the assistant names makes «Клод Код» come out right
+# Biasing Whisper with the assistant names makes "Claude Code" come out right
 # far more often than `hotwords` does (measured on synthetic and real speech).
 DEFAULT_PROMPTS = {
     "ru": "Разговор с ассистентом Клод (Claude) и Клод Код (Claude Code).",

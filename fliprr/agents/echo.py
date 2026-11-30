@@ -9,7 +9,7 @@ from fliprr.agents.session import TurnResult
 
 
 class EchoAgent:
-    def __init__(self, target: str, label: str, sink, lang: str = "ru", delay_s: float = 0.0) -> None:  # noqa: ANN001
+    def __init__(self, target: str, label: str, sink, lang: str = "en", delay_s: float = 0.0) -> None:  # noqa: ANN001
         self.target = target
         self.label = label
         self.sink = sink

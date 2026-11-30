@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install ruff
+      - run: ruff check .
+
+  test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: PortAudio (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pytest -q -p no:cacheprovider -o faulthandler_timeout=60
+
+  # The installers, run the way users run them (minus the interactive setup).
+  install-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: scripts\install.ps1 in Windows PowerShell 5.1
+        shell: powershell
+        run: .\scripts\install.ps1 -NoSetup
+      - name: fliprr.bat works
+        shell: powershell
+        run: |
+          .\fliprr.bat --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $out = (.\fliprr.bat doctor --no-live 2>&1 | Out-String)
+          Write-Output $out
+          if ($out -match "Traceback") { exit 1 }
+          .\fliprr.bat autostart status
+          exit 0
+
+  install-unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: PortAudio (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libportaudio2
+      - name: scripts/install.sh
+        run: FLIPRR_NO_SETUP=1 ./scripts/install.sh
+      - name: fliprr works
+        run: |
+          .venv/bin/fliprr --version
+          out="$(.venv/bin/fliprr doctor --no-live 2>&1 || true)"
+          echo "$out"
+          if echo "$out" | grep -q Traceback; then exit 1; fi

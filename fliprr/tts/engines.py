@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import io
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from fliprr.aio import with_timeout
 from fliprr.config import TTSConfig
 
 
@@ -53,6 +55,30 @@ def read_wav(path: str | Path) -> tuple[np.ndarray, int]:
     return audio, rate
 
 
+# Voices of these languages read Cyrillic; all others are taken to read Latin script.
+_CYRILLIC = {"ru", "uk", "be", "bg", "sr", "mk", "kk", "ky", "mn", "tg"}
+
+
+def voice_script(voice: str) -> str:
+    """"ru" for a voice that reads Cyrillic, else "en".
+
+    Voice names start with their language: "en-US-AvaNeural", "ru_RU-irina-medium".
+    """
+    return "ru" if re.split(r"[-_]", voice.lower(), maxsplit=1)[0] in _CYRILLIC else "en"
+
+
+def pick_voice(main: str, script: str, by_script: dict[str, str]) -> str:
+    """The main voice, unless the sentence is in a script it can't read.
+
+    ``script`` comes from ``script_of``: "en" (Latin), "ru" (Cyrillic) or "" (neither).
+    So an English voice hands Russian sentences to the Russian voice and vice versa,
+    while a German voice keeps German sentences.
+    """
+    if not script or script == voice_script(main) or not by_script.get(script):
+        return main
+    return by_script[script]
+
+
 class EdgeTTS:
     name = "edge"
 
@@ -64,7 +90,7 @@ class EdgeTTS:
     async def synthesize(self, text: str, lang: str) -> tuple[np.ndarray, int]:
         import edge_tts
 
-        voice = self.cfg.voice if lang == "ru" else (self.cfg.voice_en or self.cfg.voice)
+        voice = pick_voice(self.cfg.voice, lang, {"en": self.cfg.voice_en, "ru": self.cfg.voice_ru})
         communicate = edge_tts.Communicate(text, voice, rate=self.cfg.rate, volume=self.cfg.volume)
         mp3 = bytearray()
         async for chunk in communicate.stream():
@@ -115,7 +141,7 @@ class PiperTTS:
         return audio, chunks[0].sample_rate
 
     async def synthesize(self, text: str, lang: str) -> tuple[np.ndarray, int]:
-        name = self.cfg.piper_voice if lang == "ru" else (self.cfg.piper_voice_en or self.cfg.piper_voice)
+        name = pick_voice(self.cfg.piper_voice, lang, {"en": self.cfg.piper_voice_en, "ru": self.cfg.piper_voice_ru})
         return await asyncio.to_thread(self._synth, text, name)
 
 
@@ -148,6 +174,7 @@ class SystemTTS:
                 raise TTSError("no system voice: install espeak-ng (sudo apt install espeak-ng)")
 
     async def synthesize(self, text: str, lang: str) -> tuple[np.ndarray, int]:
+        lang = lang or voice_script(self.cfg.voice)  # "42." — use the main voice's language
         fd, out = tempfile.mkstemp(suffix=".wav", prefix="fliprr-")
         os.close(fd)
         try:
@@ -169,7 +196,7 @@ class SystemTTS:
                     *cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL,
                     stderr=asyncio.subprocess.PIPE, env=env,
                 )
-                _, error = await asyncio.wait_for(proc.communicate(text.encode("utf-8")), timeout=60)
+                _, error = await with_timeout(proc.communicate(text.encode("utf-8")), 60)
                 if proc.returncode == 0 and os.path.getsize(out):
                     return read_wav(out)
             raise TTSError(f"system TTS failed: {error.decode(errors='replace')[:200]}")
