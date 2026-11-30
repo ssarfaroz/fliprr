@@ -1,5 +1,6 @@
 """One-time setup, autostart, the single-instance lock and the restart loop."""
 
+import shlex
 import subprocess
 import sys
 import textwrap
@@ -10,7 +11,6 @@ import pytest
 from fliprr import autostart, cli, instance, setup_wizard
 from fliprr.config import load_config
 from fliprr.ui import Console
-
 
 # -- config writing ------------------------------------------------------------------------
 
@@ -140,8 +140,9 @@ def test_autostart_linux_systemd(tmp_path, monkeypatch):
     monkeypatch.setattr(autostart.subprocess, "run",
                         lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", ""))
     autostart.enable()
-    unit = (tmp_path / "systemd" / "user" / "fliprr.service").read_text()
-    assert f"ExecStart={sys.executable} -m fliprr run --no-color\n" in unit
+    unit = (tmp_path / "systemd" / "user" / "fliprr.service").read_text(encoding="utf-8")
+    expected = shlex.join([sys.executable, "-m", "fliprr", "run", "--no-color"])  # quoted where needed
+    assert f"ExecStart={expected}\n" in unit
     assert "Restart=on-failure" in unit
     assert ["systemctl", "--user", "enable", "--now", "fliprr.service"] in ran
     assert autostart.is_enabled()
@@ -228,9 +229,10 @@ def test_autostart_macos_login_item(tmp_path, monkeypatch):
                         lambda cmd, **kw: scripts.append(cmd[-1]) or subprocess.CompletedProcess(cmd, 0, "", ""))
     autostart.enable()
     command = tmp_path / "Applications" / "fliprr.command"
-    assert command.read_text().startswith("#!/bin/bash")
-    assert "-m fliprr service" in command.read_text()
-    assert command.stat().st_mode & 0o100
+    script = command.read_text(encoding="utf-8")
+    assert script.startswith("#!/bin/bash") and "-m fliprr service" in script
+    if sys.platform != "win32":  # Windows has no executable bit
+        assert command.stat().st_mode & 0o100
     assert "make login item" in scripts[0] and str(command) in scripts[0]
     autostart.disable()
     assert not command.exists() and "delete login item" in scripts[-1]

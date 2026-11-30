@@ -91,20 +91,24 @@ def test_parse_and_default_language(monkeypatch):
 
 
 def test_log_file_gets_plain_text_and_debug_lines(tmp_path):
-    ui = Console(color=True, stream=open(tmp_path / "out.txt", "w", encoding="utf-8"))
+    out = open(tmp_path / "out.txt", "w", encoding="utf-8")  # noqa: SIM115
+    ui = Console(color=True, stream=out)
     ui.attach_log(tmp_path / "logs" / "fliprr.log")
     ui.error("всё сломалось")
     ui.debug("stt 0.5s")  # not on screen without -v, but in the log
     text = (tmp_path / "logs" / "fliprr.log").read_text(encoding="utf-8")
     assert "✖ всё сломалось" in text and "stt 0.5s" in text
     assert "\x1b[" not in text  # no colour codes in the file
+    ui._log.close()
+    out.close()
 
 
 def test_log_rotation(tmp_path):
     log = tmp_path / "fliprr.log"
     log.write_text("x" * 100, encoding="utf-8")
-    Console(color=False, stream=open(tmp_path / "o", "w")).attach_log(log, max_bytes=50)
-    assert (tmp_path / "fliprr.log.1").read_text() == "x" * 100
+    with open(tmp_path / "o", "w", encoding="utf-8") as out:
+        Console(color=False, stream=out).attach_log(log, max_bytes=50)
+    assert (tmp_path / "fliprr.log.1").read_text(encoding="utf-8") == "x" * 100
 
 
 # -- silent microphone ---------------------------------------------------------------------
