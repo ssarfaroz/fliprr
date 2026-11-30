@@ -20,6 +20,8 @@ from fliprr.audio.vad import FRAME, SAMPLE_RATE
 
 
 class MicrophoneSource:
+    live = True  # a real device: worth warning about if it delivers pure silence
+
     def __init__(self, device: str = "", gain: float = 1.0) -> None:
         sd = import_sounddevice()
         self.device = resolve_device(sd, device, "input")
@@ -119,6 +121,7 @@ class FileSource:
         ready: Callable[[], bool] | None = None,
         ready_timeout_s: float = 600.0,
     ) -> None:
+        self.live = False
         self.paths = [Path(p) for p in paths]
         self.realtime = realtime
         self.gap = np.zeros(int(gap_s * SAMPLE_RATE), np.float32)

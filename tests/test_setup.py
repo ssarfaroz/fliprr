@@ -83,7 +83,7 @@ def test_setup_non_interactive(tmp_path, wizard_env, capsys):
     project = tmp_path / "proj"
     project.mkdir()
     wizard_env["logged_in"]["value"] = True
-    code = setup_wizard.run_setup(Console(color=False), project=str(project), interactive=False,
+    code = setup_wizard.run_setup(Console(color=False), project=str(project), language="ru", interactive=False,
                                   speak=wizard_env["speak"])
     assert code == 0
     cfg = load_config(tmp_path / "cfg" / "config.toml")[0]
@@ -96,7 +96,8 @@ def test_setup_non_interactive(tmp_path, wizard_env, capsys):
 def test_setup_interactive_retries_folder_and_logs_in(tmp_path, wizard_env):
     project = tmp_path / "proj"
     project.mkdir()
-    answers = iter([str(tmp_path / "nope"), f'"{project}"', "да", "", "н"])  # bad folder, good, login, autostart, start
+    # language, bad folder, good folder, log in, autostart, start now
+    answers = iter(["русский", str(tmp_path / "nope"), f'"{project}"', "да", "", "н"])
     asked = []
 
     def ask(prompt):
@@ -108,7 +109,8 @@ def test_setup_interactive_retries_folder_and_logs_in(tmp_path, wizard_env):
     assert load_config(tmp_path / "cfg" / "config.toml")[0].project_dir() == project.resolve()
     assert wizard_env["login"] == 1
     assert wizard_env["enabled"] == 1 and wizard_env["started"] == 0  # said «н» to starting now
-    assert len(asked) == 5
+    assert len(asked) == 6
+    assert load_config(tmp_path / "cfg" / "config.toml")[0].language == "ru"
 
 
 def test_setup_reports_problems_but_finishes(tmp_path, wizard_env, monkeypatch):
