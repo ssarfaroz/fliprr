@@ -67,8 +67,8 @@ class Harness:
         self.store = ChatStore(tmp_path / "chats.json")
         self.assistant = Assistant(self.cfg, transcriber=Transcriber(), speaker=self.speaker, ui=self.ui,
                                    chat_store=self.store, clock=self.clock)
-        self.code = EchoAgent(CODE, "Claude Code", self.assistant, delay_s=delay)
-        self.chat = EchoAgent(CHAT, "Claude", self.assistant, delay_s=delay)
+        self.code = EchoAgent(CODE, "Claude Code", self.assistant, self.cfg.language, delay_s=delay)
+        self.chat = EchoAgent(CHAT, "Claude", self.assistant, self.cfg.language, delay_s=delay)
         self.assistant.attach_agents(self.code, self.chat)
         self.speaker.start()
 
