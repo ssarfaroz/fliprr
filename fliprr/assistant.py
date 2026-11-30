@@ -321,8 +321,12 @@ class Assistant:
         self.ui.state(f"⌘ {intent.kind}{': ' + intent.arg if intent.arg else ''}")
         kind = intent.kind
         if kind in (it.STOP, it.MUTE):
-            await self._stop(target, mute_only=kind == it.MUTE, announce=kind == it.STOP)
+            stopped = await self._stop(target, mute_only=kind == it.MUTE, announce=kind == it.STOP)
             if intent.rest:
+                # «Claude, stop, do it differently» while only Claude Code was working:
+                # the new instruction is for the one we just stopped.
+                if len(stopped) == 1:
+                    target = stopped[0].target
                 await self.submit(target, intent.rest)
         elif kind == it.NEW_SESSION:
             if target == CODE:
@@ -395,23 +399,26 @@ class Assistant:
             await code.set_permission_mode("default" if mode in ("acceptEdits", "bypassPermissions") else mode)
             say(t(lang, "accept_edits_off"))
 
-    async def _stop(self, target: str, *, mute_only: bool, announce: bool) -> None:
+    async def _stop(self, target: str, *, mute_only: bool, announce: bool) -> list:
+        """Silence speech; unless ``mute_only``, interrupt work. Returns the interrupted agents."""
         self.speaker.stop()
         for turn in self._turns.values():
             turn.muted = True
         if mute_only:
-            return
+            return []
         agent = self.agents.get(target)
         # «Клод, стоп» while only Claude Code is working stops Claude Code too.
         busy = [agent] if agent is not None and agent.busy else [a for a in self.agents.values() if a.busy]
         if self._confirm is not None:
             self._resolve_confirm(it.NO)
-        stopped = False
+        stopped = []
         for a in busy:
             a.clear_queue()
-            stopped = await a.interrupt() or stopped
+            if await a.interrupt():
+                stopped.append(a)
         if stopped and announce:
             self.speaker.say(t(self.lang, "stopped"))
+        return stopped
 
     async def _abandon(self, agent) -> None:  # noqa: ANN001
         """Drop what the agent is doing before switching its session or folder."""
