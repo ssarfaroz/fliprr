@@ -264,7 +264,7 @@ def test_run_exits_quietly_when_already_running(tmp_path, monkeypatch, capsys):
     (tmp_path / "c.toml").write_text(f'data_dir = "{tmp_path.as_posix()}"\n', encoding="utf-8")
     held = instance.acquire(tmp_path / "fliprr.lock")
     assert cli.main(["--no-color", "run"]) == 0
-    assert "уже запущен" in capsys.readouterr().out
+    assert "already running" in capsys.readouterr().out
     held.close()
 
 

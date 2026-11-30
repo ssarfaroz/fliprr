@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from fliprr import autostart, claude_cli, instance
-from fliprr.config import ConfigError, app_dir, load_config, system_language
+from fliprr.config import ConfigError, app_dir, load_config
 from fliprr.config_template import VOICES, render
 from fliprr.ui import Console
 
@@ -33,8 +33,8 @@ def toml_path(folder: Path | str) -> str:
 
 
 def default_language() -> str:
-    """"ru" on a Russian system, otherwise "en"."""
-    return system_language()
+    """English by default; Russian is one answer away in `fliprr setup`."""
+    return "en"
 
 
 def parse_language(answer: str, default: str) -> str | None:

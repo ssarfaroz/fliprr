@@ -4,6 +4,7 @@ import time
 from conftest import FakeEngine
 
 from fliprr.audio.player import NullPlayer
+from fliprr.tts.engines import pick_voice, voice_script
 from fliprr.tts.speaker import Speaker
 
 
@@ -101,3 +102,21 @@ async def test_with_timeout_propagates_cancellation():
     task.cancel()
     done, _ = await asyncio.wait({task}, timeout=2)
     assert done and task.cancelled()
+
+
+EDGE = {"en": "en-US-AvaNeural", "ru": "ru-RU-SvetlanaNeural"}
+
+
+def test_voice_follows_the_sentence_script():
+    # English main voice: Russian sentences go to the Russian voice, and vice versa.
+    assert pick_voice("en-US-AndrewNeural", "en", EDGE) == "en-US-AndrewNeural"
+    assert pick_voice("en-US-AndrewNeural", "ru", EDGE) == "ru-RU-SvetlanaNeural"
+    assert pick_voice("ru-RU-DmitryNeural", "en", EDGE) == "en-US-AvaNeural"
+    assert pick_voice("ru-RU-DmitryNeural", "ru", EDGE) == "ru-RU-DmitryNeural"
+    # A German voice keeps German (Latin-script) sentences; "42." stays with the main voice.
+    assert pick_voice("de-DE-KatjaNeural", "en", EDGE) == "de-DE-KatjaNeural"
+    assert pick_voice("ru-RU-DmitryNeural", "", EDGE) == "ru-RU-DmitryNeural"
+    # Piper names use an underscore; no voice for that script keeps the main one.
+    assert pick_voice("en_US-lessac-medium", "ru", {"ru": "ru_RU-irina-medium"}) == "ru_RU-irina-medium"
+    assert pick_voice("en_US-lessac-medium", "ru", {"ru": ""}) == "en_US-lessac-medium"
+    assert voice_script("uk-UA-PolinaNeural") == "ru" and voice_script("ja-JP-NanamiNeural") == "en"

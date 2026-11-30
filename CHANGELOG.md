@@ -14,6 +14,8 @@ First public release.
 
 - Always-listening voice front end for **Claude Code** ("Claude Code, …")
   and **Claude** chat ("Claude, …"), in English and Russian.
+- English by default; Russian is one answer away in `fliprr setup`.
+  Answers that mix languages switch voices sentence by sentence.
 - Local speech recognition with faster-whisper and Silero VAD; optional
   OpenAI-compatible API (Groq) for slow computers.
 - Phonetic wake-word matching that survives Whisper's misspellings of
