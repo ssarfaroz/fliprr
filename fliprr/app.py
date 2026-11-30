@@ -88,8 +88,10 @@ async def run_assistant(
             pre_roll_ms=cfg.audio.pre_roll_ms,
         )
         vad.reset()
+        loop = asyncio.get_running_loop()
+        on_silence = (lambda: loop.call_soon_threadsafe(assistant.warn_mic_silent)) if getattr(source, "live", False) else None
         listener = Listener(source, vad, segmenter, assistant.post_utterance, playing=player.playing,
-                            barge_in=cfg.audio.barge_in, on_error=errors.append)
+                            barge_in=cfg.audio.barge_in, on_error=errors.append, on_silence=on_silence)
         assistant.probe_audio = listener.recent_audio
         ui.state(f"🎤 {getattr(source, 'name', 'audio')}")
         return listener
@@ -98,7 +100,10 @@ async def run_assistant(
     run_task = asyncio.create_task(assistant.run(greet=greet))
     listener.start()
     ui.state(f"Claude Code → {cfg.project_dir()}")
-    tasks = [asyncio.create_task(_keyboard(assistant))] if keyboard else []
+    tasks = []
+    if keyboard:
+        tasks.append(asyncio.create_task(_keyboard(assistant)))
+        ui.info(t(cfg.language, "keyboard_hint"))
 
     try:
         while not run_task.done():

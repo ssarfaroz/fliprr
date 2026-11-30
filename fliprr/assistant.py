@@ -18,6 +18,7 @@ import numpy as np
 from fliprr import intents as it
 from fliprr.agents.chats import ChatStore
 from fliprr.agents.session import TurnResult
+from fliprr.aio import with_timeout
 from fliprr.audio.segmenter import Utterance
 from fliprr.config import Config
 from fliprr.i18n import t
@@ -150,7 +151,7 @@ class Assistant:
     async def _stt_loop(self) -> None:
         while not self._stopping.is_set():
             try:
-                utterance = await asyncio.wait_for(self._utterances.get(), timeout=0.5)
+                utterance = await with_timeout(self._utterances.get(), 0.5)
             except asyncio.TimeoutError:
                 await self._maybe_probe()
                 continue
@@ -165,7 +166,7 @@ class Assistant:
                 self._transcribing = False
 
     async def _maybe_probe(self) -> None:
-        """While speaking, peek at the last seconds of audio for «Клод, стоп»."""
+        """While speaking, peek at the last seconds of audio for "Claude, stop"."""
         if not (self.cfg.audio.barge_in and self.probe_audio and self.speaker.speaking):
             return
         now = self.clock()
@@ -183,6 +184,11 @@ class Assistant:
         if kind and self.speaker.speaking:
             self.ui.heard(transcript.text, "barge-in")
             await self._stop(self._barge_target(transcript.text), mute_only=kind == it.MUTE, announce=False)
+
+    def warn_mic_silent(self) -> None:
+        """The microphone delivers pure digital silence (see Listener)."""
+        self.ui.error(t(self.lang, "mic_silent_details"))
+        self.speaker.say(t(self.lang, "mic_silent"))
 
     def _barge_target(self, text: str) -> str:
         return CODE if any(self.wake.is_code_word(w) for w in words(text)) else CHAT
@@ -202,14 +208,14 @@ class Assistant:
                 return
             if self.speaker.overlapped(started):
                 # The microphone also hears us. While we talk, only an explicit
-                # «Клод…» at the start of a phrase, or «…Клод, стоп…», counts.
+                # "Claude…" at the start of a phrase, or "…Claude, stop…", counts.
                 ratio = self.speaker.echo_ratio(text)
                 kind = it.find_barge_in(text, self.wake.claude_kind)
                 if kind and ratio < 0.9:
                     await self._stop(self._barge_target(text), mute_only=kind == it.MUTE, announce=False)
                     return
-                # A quick «да» right after the question is fine; our own words aren't
-                # (the hint «Скажи “да” или “нет”» must not answer itself).
+                # A quick "yes" right after the question is fine; our own words aren't
+                # (the hint "Say yes or no" must not answer itself).
                 first = (words(text) or [""])[0]
                 quick_answer = (self._confirm is not None and ratio < 0.6 and it.starts_with_answer(text)
                                 and first not in words(self.speaker.last_spoken))
@@ -316,8 +322,12 @@ class Assistant:
         self.ui.state(f"⌘ {intent.kind}{': ' + intent.arg if intent.arg else ''}")
         kind = intent.kind
         if kind in (it.STOP, it.MUTE):
-            await self._stop(target, mute_only=kind == it.MUTE, announce=kind == it.STOP)
+            stopped = await self._stop(target, mute_only=kind == it.MUTE, announce=kind == it.STOP)
             if intent.rest:
+                # «Claude, stop, do it differently» while only Claude Code was working:
+                # the new instruction is for the one we just stopped.
+                if len(stopped) == 1:
+                    target = stopped[0].target
                 await self.submit(target, intent.rest)
         elif kind == it.NEW_SESSION:
             if target == CODE:
@@ -390,23 +400,26 @@ class Assistant:
             await code.set_permission_mode("default" if mode in ("acceptEdits", "bypassPermissions") else mode)
             say(t(lang, "accept_edits_off"))
 
-    async def _stop(self, target: str, *, mute_only: bool, announce: bool) -> None:
+    async def _stop(self, target: str, *, mute_only: bool, announce: bool) -> list:
+        """Silence speech; unless ``mute_only``, interrupt work. Returns the interrupted agents."""
         self.speaker.stop()
         for turn in self._turns.values():
             turn.muted = True
         if mute_only:
-            return
+            return []
         agent = self.agents.get(target)
-        # «Клод, стоп» while only Claude Code is working stops Claude Code too.
+        # "Claude, stop" while only Claude Code is working stops Claude Code too.
         busy = [agent] if agent is not None and agent.busy else [a for a in self.agents.values() if a.busy]
         if self._confirm is not None:
             self._resolve_confirm(it.NO)
-        stopped = False
+        stopped = []
         for a in busy:
             a.clear_queue()
-            stopped = await a.interrupt() or stopped
+            if await a.interrupt():
+                stopped.append(a)
         if stopped and announce:
             self.speaker.say(t(self.lang, "stopped"))
+        return stopped
 
     async def _abandon(self, agent) -> None:  # noqa: ANN001
         """Drop what the agent is doing before switching its session or folder."""
@@ -537,7 +550,7 @@ class Assistant:
                 await asyncio.wait({future, idle}, return_when=asyncio.FIRST_COMPLETED)
                 idle.cancel()
                 try:
-                    answer = await asyncio.wait_for(asyncio.shield(future), self.cfg.claude_code.ask_timeout_s)
+                    answer = await with_timeout(asyncio.shield(future), self.cfg.claude_code.ask_timeout_s)
                 except asyncio.TimeoutError:
                     answer = None
                     self.speaker.say(t(self.lang, "confirm_timeout"))

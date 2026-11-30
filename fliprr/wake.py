@@ -3,12 +3,13 @@
 Every utterance is transcribed; an utterance is addressed to the assistant
 when one of its first few words sounds like "Claude":
 
+    "Claude Code, run the tests"   → target "code", command "run the tests"
+    "Hey Claude, what is DNS?"     → target "chat", command "what is DNS?"
     «Клод Код, запусти тесты»      → target "code", command "запусти тесты"
-    «Слушай, Клод, что такое DNS?» → target "chat", command "что такое DNS?"
 
 Whisper spells the names inconsistently, so matching is phonetic and also
-accepts the misrecognitions observed in practice («Код-код», «Клод-код»,
-«Клод, Клод», «Claudecode», «Клауд код»…).
+accepts the misrecognitions observed in practice ("Cloud Code",
+"Claudecode", «Код-код», «Клод-код», «Клод, Клод»…).
 """
 
 from __future__ import annotations

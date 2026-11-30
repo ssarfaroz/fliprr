@@ -25,7 +25,7 @@ class AudioConfig:
     max_utterance_s: float = 30.0
     pre_roll_ms: int = 300
     input_gain: float = 1.0
-    barge_in: bool = True  # keep listening while speaking, so «Клод, стоп» works
+    barge_in: bool = True  # keep listening while speaking, so "Claude, stop" works
     earcons: bool = True
     earcon_volume: float = 0.25
 
@@ -33,9 +33,9 @@ class AudioConfig:
 @dataclass
 class WakeConfig:
     max_prefix_words: int = 3  # wake word must be among the first N words
-    default_target: str = "chat"  # what a plain «Клод» addresses: chat | code
+    default_target: str = "chat"  # what a plain "Claude" addresses: chat | code
     followup_s: float = 8.0  # after an answer, talk without the wake word this long
-    listen_timeout_s: float = 8.0  # after a bare «Клод!», wait this long for the request
+    listen_timeout_s: float = 8.0  # after a bare "Claude!", wait this long for the request
     extra_claude_words: list[str] = field(default_factory=list)
     extra_code_words: list[str] = field(default_factory=list)
 
@@ -47,7 +47,7 @@ class STTConfig:
     device: str = "auto"  # auto | cpu | cuda
     compute_type: str = "auto"
     cpu_threads: int = 0
-    language: str = "ru"  # "" = autodetect
+    language: str = "en"  # "" = autodetect (less reliable for short phrases)
     beam_size: int = 5
     initial_prompt: str = ""  # "" = built-in hint with the assistant names
     download_root: str = ""
@@ -60,12 +60,14 @@ class STTConfig:
 class TTSConfig:
     engine: str = "edge"  # edge (online, free) | piper (offline) | system | none
     fallback: str = "system"  # used if the main engine fails: piper | system | none
-    voice: str = "ru-RU-SvetlanaNeural"  # edge-tts voice for Russian
-    voice_en: str = "en-US-AvaNeural"  # edge-tts voice for English sentences
+    voice: str = "en-US-AvaNeural"  # main edge-tts voice
+    voice_en: str = "en-US-AvaNeural"  # English sentences when the main voice isn't English
+    voice_ru: str = "ru-RU-SvetlanaNeural"  # Russian sentences when the main voice isn't Russian
     rate: str = "+10%"
     volume: str = "+0%"
-    piper_voice: str = "ru_RU-irina-medium"
+    piper_voice: str = "en_US-lessac-medium"  # main Piper voice
     piper_voice_en: str = "en_US-lessac-medium"
+    piper_voice_ru: str = "ru_RU-irina-medium"
     system_voice: str = ""
 
 
@@ -98,7 +100,7 @@ class ChatConfig:
 
 @dataclass
 class Config:
-    language: str = "ru"  # language of fliprr's own phrases: ru | en
+    language: str = "en"  # language of fliprr's own phrases: en | ru
     data_dir: str = ""
     audio: AudioConfig = field(default_factory=AudioConfig)
     wake: WakeConfig = field(default_factory=WakeConfig)

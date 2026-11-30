@@ -77,9 +77,11 @@ def overlap_ratio(text: str, reference_keys: set[str]) -> float:
 
 
 def script_of(text: str) -> str:
-    """Return "ru" if Cyrillic letters dominate, else "en"."""
+    """"ru" if Cyrillic letters dominate, "en" if Latin ones do, "" if there are neither ("42.")."""
     cyr = sum(1 for ch in text if "а" <= ch.lower() <= "я" or ch in "ёЁ")
     lat = sum(1 for ch in text if "a" <= ch.lower() <= "z")
+    if not cyr and not lat:
+        return ""
     return "ru" if cyr >= lat else "en"
 
 

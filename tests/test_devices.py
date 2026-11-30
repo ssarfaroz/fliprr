@@ -6,7 +6,8 @@ import time
 import numpy as np
 import pytest
 
-from fliprr.audio import devices, player as player_mod, sources
+from fliprr.audio import devices, sources
+from fliprr.audio import player as player_mod
 from fliprr.audio.vad import FRAME
 
 

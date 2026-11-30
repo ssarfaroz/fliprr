@@ -24,6 +24,7 @@ class Listener(threading.Thread):
         playing: threading.Event | None = None,
         barge_in: bool = True,
         on_error: Callable[[BaseException], None] | None = None,
+        on_silence: Callable[[], None] | None = None,
         ring_s: float = 6.0,
     ) -> None:
         super().__init__(name="fliprr-listener", daemon=True)
@@ -34,6 +35,11 @@ class Listener(threading.Thread):
         self.playing = playing
         self.barge_in = barge_in
         self.on_error = on_error
+        # A real microphone always has a little noise. Exact zeros for seconds
+        # mean the OS gives us nothing (privacy settings, muted or wrong device).
+        self.on_silence = on_silence
+        self._zero_frames = 0
+        self._zero_limit = int(5000 / FRAME_MS)
         self.level_db = -120.0
         self.prob = 0.0
         self.finished = threading.Event()
@@ -51,6 +57,13 @@ class Listener(threading.Thread):
                 with self._lock:
                     self._ring.append(frame)
                 self.level_db = 20 * np.log10(float(np.sqrt(np.mean(frame * frame))) + 1e-6)
+                if self.on_silence is not None:
+                    if not np.any(frame):
+                        self._zero_frames += 1
+                        if self._zero_frames == self._zero_limit:
+                            self.on_silence()
+                    else:
+                        self._zero_frames = 0
                 if self.playing is not None and self.playing.is_set() and not self.barge_in:
                     # half-duplex: ignore our own voice and a short echo tail
                     self.segmenter.reset()
