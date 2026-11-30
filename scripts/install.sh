@@ -22,7 +22,9 @@ mkdir -p "$HOME/.local/bin"
 ln -sf "$PWD/.venv/bin/fliprr" "$HOME/.local/bin/fliprr"
 
 # setup asks questions: give it the terminal even if this script was piped
-if [ -t 0 ]; then
+if [ -n "${FLIPRR_NO_SETUP:-}" ]; then
+  echo "Installed (setup skipped)."
+elif [ -t 0 ]; then
   .venv/bin/python -m fliprr setup
 else
   .venv/bin/python -m fliprr setup < /dev/tty
